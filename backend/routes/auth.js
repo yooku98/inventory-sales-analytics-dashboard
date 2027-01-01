@@ -1,4 +1,5 @@
 // backend/routes/auth.js
+import crypto from "node:crypto";
 import express from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
@@ -9,8 +10,22 @@ import { authenticateToken } from "../middleware/auth.js";
 
 const router = express.Router();
 
+// Staff can only register with the code the owner gives them (STAFF_INVITE_CODE).
+// With no code set, registration is closed.
+const requireInvite = (req, res, next) => {
+  const expected = process.env.STAFF_INVITE_CODE;
+  if (!expected) {
+    return res.status(403).json({ error: "Registration is closed." });
+  }
+  const sha = (value) => crypto.createHash("sha256").update(String(value ?? "")).digest();
+  if (!crypto.timingSafeEqual(sha(req.body.invite_code), sha(expected))) {
+    return res.status(403).json({ error: "Invalid invite code. Ask the owner for the current one." });
+  }
+  next();
+};
+
 // REGISTER new user
-router.post("/register", [
+router.post("/register", requireInvite, [
   body("username").trim().isLength({ min: 3 }).escape(),
   body("email").isEmail().toLowerCase(),
   body("password").isLength({ min: 6 })

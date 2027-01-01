@@ -11,6 +11,43 @@ async function addColumnIfMissing(table, column, definition) {
   }
 }
 
+// Creates the first owner from OWNER_EMAIL and OWNER_PASSWORD. Older versions created
+// admin@example.com / admin123; if that login still works, it is replaced.
+async function setUpOwner() {
+  const email = (process.env.OWNER_EMAIL || "").trim().toLowerCase();
+  const password = process.env.OWNER_PASSWORD || "";
+  const ready = email.includes("@") && password.length >= 12;
+
+  const users = await db.execute("SELECT COUNT(*) as count FROM users");
+  const old = (await db.execute("SELECT id, password FROM users WHERE email = 'admin@example.com'")).rows[0];
+  const defaultLoginWorks = Boolean(old) && await bcrypt.compare("admin123", old.password);
+
+  if (Number(users.rows[0].count) > 0 && !defaultLoginWorks) return;
+
+  if (!ready) {
+    console.warn(defaultLoginWorks
+      ? "WARNING: the default login admin@example.com / admin123 still works."
+      : "No owner account exists yet.");
+    console.warn("Set OWNER_EMAIL and OWNER_PASSWORD (12+ characters), then run db:init again.");
+    return;
+  }
+
+  const hashedPassword = await bcrypt.hash(password, 10);
+  if (defaultLoginWorks) {
+    await db.execute({
+      sql: "UPDATE users SET email = ?, password = ?, updated_at = datetime('now') WHERE id = ?",
+      args: [email, hashedPassword, old.id],
+    });
+    console.log("Default owner login replaced");
+  } else {
+    await db.execute({
+      sql: "INSERT INTO users (username, email, password, role) VALUES (?, ?, ?, 'owner')",
+      args: ["owner", email, hashedPassword],
+    });
+    console.log("Owner account created");
+  }
+}
+
 async function createTables() {
   try {
     console.log("Starting database initialization...");
@@ -55,7 +92,6 @@ async function createTables() {
     await addColumnIfMissing("products", "lot_number", "TEXT");
     await addColumnIfMissing("products", "is_controlled", "INTEGER DEFAULT 0");
     await addColumnIfMissing("products", "archived_at", "TEXT DEFAULT NULL");
-    await addColumnIfMissing("sales", "product_name", "TEXT");
 
     await db.execute(`
       CREATE TABLE IF NOT EXISTS sales (
@@ -76,6 +112,7 @@ async function createTables() {
         FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
       )
     `);
+    await addColumnIfMissing("sales", "product_name", "TEXT");
     console.log("Sales table ready");
 
     await db.execute(`
@@ -108,15 +145,7 @@ async function createTables() {
 
     console.log("All tables and indexes created successfully");
 
-    const result = await db.execute("SELECT COUNT(*) as count FROM users");
-    if (result.rows[0].count === 0) {
-      const hashedPassword = await bcrypt.hash("admin123", 10);
-      await db.execute({
-        sql: "INSERT INTO users (username, email, password, role) VALUES (?, ?, ?, ?)",
-        args: ["admin", "admin@example.com", hashedPassword, "owner"],
-      });
-      console.log("Default admin user created (admin@example.com / admin123)");
-    }
+    await setUpOwner();
 
     console.log("Database initialization complete");
   } catch (error) {

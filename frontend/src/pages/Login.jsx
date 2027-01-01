@@ -47,7 +47,7 @@ export default function Login() {
             <input
               type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
-              placeholder="admin@example.com"
+              placeholder="you@example.com"
             />
           </div>
           <div>
@@ -74,7 +74,7 @@ export default function Login() {
             {loading ? "Signing in..." : "Sign in"}
           </button>
           <p className="text-center text-sm text-gray-500">
-            Don't have an account? <Link to="/register" className="text-indigo-600 hover:underline">Register</Link>
+            Have an invite code? <Link to="/register" className="text-indigo-600 hover:underline">Register</Link>
           </p>
         </form>
       </div>

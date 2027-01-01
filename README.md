@@ -48,7 +48,7 @@ All routes are under `/api`. Everything except register and login needs a `Beare
 
 | Method | Path | Notes |
 |---|---|---|
-| POST | `/auth/register`, `/auth/login` | Rate-limited |
+| POST | `/auth/register`, `/auth/login` | Rate-limited. Register needs `invite_code` to match `STAFF_INVITE_CODE`; with none set, registration is closed |
 | GET | `/auth/me` | |
 | GET/POST | `/products` | |
 | GET/PUT/DELETE | `/products/:id` | DELETE: owner only |
@@ -65,7 +65,7 @@ All routes are under `/api`. Everything except register and login needs a `Beare
 cd backend
 npm install
 cp .env.example .env   # with no TURSO_DATABASE_URL a local SQLite file is used
-npm run db:init
+npm run db:init        # set OWNER_EMAIL and OWNER_PASSWORD in .env first
 npm run dev            # http://localhost:5000
 
 # frontend (second terminal)
