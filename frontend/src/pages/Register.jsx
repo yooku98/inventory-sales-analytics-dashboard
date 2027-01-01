@@ -8,6 +8,7 @@ export default function Register() {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [inviteCode, setInviteCode] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const { loginUser } = useAuth();
@@ -18,7 +19,7 @@ export default function Register() {
     setError("");
     setLoading(true);
     try {
-      const data = await register(username, email, password);
+      const data = await register(username, email, password, inviteCode.trim());
       loginUser(data.token, data.user);
       navigate("/");
     } catch (err) {
@@ -64,6 +65,14 @@ export default function Register() {
               type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
               placeholder="At least 6 characters"
+            />
+          </div>
+          <div>
+            <label htmlFor="invite-code" className="block text-sm font-medium text-gray-700 mb-1">Invite code</label>
+            <input
+              id="invite-code" type="text" required autoComplete="off" value={inviteCode} onChange={(e) => setInviteCode(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
+              placeholder="Ask the owner for this"
             />
           </div>
           <button

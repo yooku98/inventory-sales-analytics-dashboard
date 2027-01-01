@@ -27,8 +27,8 @@ function buildQuery(params = {}) {
 export const login = (email, password) =>
   request("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
 
-export const register = (username, email, password) =>
-  request("/auth/register", { method: "POST", body: JSON.stringify({ username, email, password }) });
+export const register = (username, email, password, inviteCode) =>
+  request("/auth/register", { method: "POST", body: JSON.stringify({ username, email, password, invite_code: inviteCode }) });
 
 export const getMe = () => request("/auth/me");
 
